@@ -6,7 +6,7 @@
 /*   By: bkelav <bkelav@student.42.fr>              +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/10/23 11:23:42 by bkelav            #+#    #+#             */
-/*   Updated: 2026/10/28 17:28:01 by bkelav           ###   ########.fr       */
+/*   Updated: 2026/11/01 19:48:57 by bkelav           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -140,8 +140,12 @@ static int	hd_wait(pid_t pid)
  * */
 int	heredoc_one(t_shell *sh, t_redir *redir, int *count)
 {
-	pid_t	pid;
+	pid_t			pid;
+	struct termios	term;
+	int				has_termd;
+	int				status;
 
+	has_termd = (tcgetattr(STDIN_FILENO, &term) == 0);
 	redir->hd_path = hd_make_path(count);
 	if (redir->hd_path == NULL)
 	{
@@ -157,7 +161,10 @@ int	heredoc_one(t_shell *sh, t_redir *redir, int *count)
 	}
 	if (pid == 0)
 		hd_child(sh, redir);
-	return (hd_wait(pid));
+	status = hd_wait(pid);
+	if (status == 130 && has_termd)
+		tcsetattr(STDIN_FILENO, TCSANOW, &term);
+	return (status);
 }
 
 /*
